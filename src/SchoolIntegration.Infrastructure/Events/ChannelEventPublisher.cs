@@ -4,21 +4,11 @@ using SchoolIntegration.Application.Abstractions;
 
 namespace SchoolIntegration.Infrastructure.Events;
 
-internal sealed class ChannelEventPublisher : IEventPublisher
+internal sealed class ChannelEventPublisher(Channel<object> channel, ILogger<ChannelEventPublisher> logger) : IEventPublisher
 {
-    private readonly Channel<object> _channel;
-    private readonly ILogger<ChannelEventPublisher> _logger;
-
-    public ChannelEventPublisher(Channel<object> channel, ILogger<ChannelEventPublisher> logger)
+    public async Task PublishAsync<TEvent>(TEvent @event) where TEvent : notnull
     {
-        _channel = channel;
-        _logger = logger;
-    }
-
-    public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
-        where TEvent : notnull
-    {
-        await _channel.Writer.WriteAsync(@event, cancellationToken);
-        _logger.LogDebug("Published event of type {EventType}", typeof(TEvent).Name);
+        await channel.Writer.WriteAsync(@event);
+        logger.LogDebug("Published event of type {EventType}", typeof(TEvent).Name);
     }
 }

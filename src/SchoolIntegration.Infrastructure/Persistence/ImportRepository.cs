@@ -3,15 +3,11 @@ using SchoolIntegration.Domain.Imports;
 
 namespace SchoolIntegration.Infrastructure.Persistence;
 
-internal sealed class ImportRepository : IImportRepository
+internal sealed class ImportRepository(AppDbContext db) : IImportRepository
 {
-    private readonly AppDbContext _db;
-
-    public ImportRepository(AppDbContext db) => _db = db;
-
-    public Task AddAsync(Import import, CancellationToken cancellationToken)
+    public Task AddAsync(Import import)
     {
-        _db.Imports.Add(import);
+        db.Imports.Add(import);
         return Task.CompletedTask;
     }
 }

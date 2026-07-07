@@ -4,10 +4,7 @@ namespace SchoolIntegration.Application.Abstractions;
 
 public interface IStudentRepository
 {
-    Task<IReadOnlyDictionary<string, Student>> GetBySchoolAndExternalIdsAsync(
-        string schoolId,
-        IReadOnlyCollection<string> externalIds,
-        CancellationToken cancellationToken);
+    Task<IEnumerable<Student>> GetBySchoolAndExternalIdsAsync(string schoolId, IEnumerable<string> externalIds);
 
-    Task AddAsync(Student student, CancellationToken cancellationToken);
+    Task AddAsync(Student student);
 }

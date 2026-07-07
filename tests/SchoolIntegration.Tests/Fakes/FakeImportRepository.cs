@@ -7,7 +7,7 @@ internal sealed class FakeImportRepository : IImportRepository
 {
     public List<Import> Store { get; } = new();
 
-    public Task AddAsync(Import import, CancellationToken cancellationToken)
+    public Task AddAsync(Import import)
     {
         Store.Add(import);
         return Task.CompletedTask;

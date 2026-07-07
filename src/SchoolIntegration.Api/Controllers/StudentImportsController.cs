@@ -6,26 +6,16 @@ namespace SchoolIntegration.Api.Controllers;
 
 [ApiController]
 [Route("student-imports")]
-public sealed class StudentImportsController : ControllerBase
+public sealed class StudentImportsController(IStudentImportService service) : ControllerBase
 {
-    private readonly IStudentImportService _service;
-
-    public StudentImportsController(IStudentImportService service) => _service = service;
-
     [HttpPost]
-    [ProducesResponseType(typeof(ImportSummaryResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<ImportSummaryResponse>> Import(
-        [FromBody] ImportStudentsRequest request,
-        CancellationToken cancellationToken)
+    public async Task<ActionResult<ImportSummaryResponse>> Import([FromBody] ImportStudentsRequest request)
     {
         var domainRequest = new StudentImportRequest(
             request.SchoolId,
-            request.Students
-                .Select(s => new StudentImportItem(s.ExternalId, s.FirstName, s.LastName, s.YearLevel, s.Status))
-                .ToList());
+            request.Students.Select(s => new StudentImportItem(s.ExternalId, s.FirstName, s.LastName, s.YearLevel, s.Status)));
 
-        var result = await _service.ImportAsync(domainRequest, cancellationToken);
+        var result = await service.ImportAsync(domainRequest);
 
         return Ok(new ImportSummaryResponse
         {

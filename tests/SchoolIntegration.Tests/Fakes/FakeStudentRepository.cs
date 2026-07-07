@@ -7,21 +7,16 @@ internal sealed class FakeStudentRepository : IStudentRepository
 {
     public List<Student> Store { get; } = new();
 
-    public Task AddAsync(Student student, CancellationToken cancellationToken)
+    public Task AddAsync(Student student)
     {
         Store.Add(student);
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyDictionary<string, Student>> GetBySchoolAndExternalIdsAsync(
-        string schoolId,
-        IReadOnlyCollection<string> externalIds,
-        CancellationToken cancellationToken)
+    public Task<IEnumerable<Student>> GetBySchoolAndExternalIdsAsync(string schoolId, IEnumerable<string> externalIds)
     {
-        var dict = Store
-            .Where(s => s.SchoolId == schoolId && externalIds.Contains(s.ExternalId))
-            .ToDictionary(s => s.ExternalId, StringComparer.Ordinal);
-
-        return Task.FromResult<IReadOnlyDictionary<string, Student>>(dict);
+        var ids = externalIds.ToHashSet(StringComparer.Ordinal);
+        var found = Store.Where(s => s.SchoolId == schoolId && ids.Contains(s.ExternalId));
+        return Task.FromResult(found);
     }
 }

@@ -15,13 +15,7 @@ public class StudentImportServiceTests
     private readonly RecordingEventPublisher _events = new();
     private readonly FixedClock _clock = new(new DateTimeOffset(2026, 07, 07, 10, 0, 0, TimeSpan.Zero));
 
-    private StudentImportService CreateService() => new(
-        _students,
-        _imports,
-        _uow,
-        _events,
-        _clock,
-        NullLogger<StudentImportService>.Instance);
+    private StudentImportService CreateService() => new(_students, _imports, _uow, _events, _clock, NullLogger<StudentImportService>.Instance);
 
     [Fact]
     public async Task Creates_new_students_when_none_exist()
@@ -33,7 +27,7 @@ public class StudentImportServiceTests
             new StudentImportItem("S-2", "Alan", "Turing", 11, StudentStatus.Active),
         });
 
-        var result = await service.ImportAsync(request, CancellationToken.None);
+        var result = await service.ImportAsync(request);
 
         result.Total.Should().Be(2);
         result.Success.Should().Be(2);
@@ -54,7 +48,7 @@ public class StudentImportServiceTests
             new StudentImportItem("S-1", "Ada", "Byron", 11, StudentStatus.Inactive)
         });
 
-        var result = await service.ImportAsync(request, CancellationToken.None);
+        var result = await service.ImportAsync(request);
 
         result.Success.Should().Be(1);
         _students.Store.Should().ContainSingle();
@@ -70,10 +64,10 @@ public class StudentImportServiceTests
         var request = new StudentImportRequest("123", new[]
         {
             new StudentImportItem("S-1", "Ada", "Lovelace", 10, StudentStatus.Active),
-            new StudentImportItem("S-1", "Ada", "Byron",    11, StudentStatus.Active)
+            new StudentImportItem("S-1", "Ada", "Byron", 11, StudentStatus.Active)
         });
 
-        var result = await service.ImportAsync(request, CancellationToken.None);
+        var result = await service.ImportAsync(request);
 
         result.Total.Should().Be(1);
         result.Success.Should().Be(1);
@@ -87,12 +81,12 @@ public class StudentImportServiceTests
         var service = CreateService();
         var request = new StudentImportRequest("123", new[]
         {
-            new StudentImportItem("S-1", "Ada",   "Lovelace", 10, StudentStatus.Active),
-            new StudentImportItem("S-2", "",      "Turing",    9, StudentStatus.Active), // invalid: FirstName
-            new StudentImportItem("S-3", "Grace", "Hopper",   12, StudentStatus.Active)
+            new StudentImportItem("S-1", "Ada", "Lovelace", 10, StudentStatus.Active),
+            new StudentImportItem("S-2", "", "Turing", 9, StudentStatus.Active),
+            new StudentImportItem("S-3", "Grace", "Hopper", 12, StudentStatus.Active)
         });
 
-        var result = await service.ImportAsync(request, CancellationToken.None);
+        var result = await service.ImportAsync(request);
 
         result.Total.Should().Be(3);
         result.Success.Should().Be(2);
@@ -110,7 +104,7 @@ public class StudentImportServiceTests
             new StudentImportItem("S-1", "Ada", "Lovelace", 10, StudentStatus.Active)
         });
 
-        var result = await service.ImportAsync(request, CancellationToken.None);
+        var result = await service.ImportAsync(request);
 
         _events.Published.Should().ContainSingle();
         var evt = _events.Published.Single().Should().BeOfType<StudentImportCompleted>().Subject;
@@ -128,7 +122,7 @@ public class StudentImportServiceTests
         var service = CreateService();
         var request = new StudentImportRequest("123", Array.Empty<StudentImportItem>());
 
-        var result = await service.ImportAsync(request, CancellationToken.None);
+        var result = await service.ImportAsync(request);
 
         result.Total.Should().Be(0);
         result.Success.Should().Be(0);
@@ -143,7 +137,7 @@ public class StudentImportServiceTests
         var service = CreateService();
         var request = new StudentImportRequest("", Array.Empty<StudentImportItem>());
 
-        var act = async () => await service.ImportAsync(request, CancellationToken.None);
+        var act = async () => await service.ImportAsync(request);
 
         await act.Should().ThrowAsync<ArgumentException>();
     }

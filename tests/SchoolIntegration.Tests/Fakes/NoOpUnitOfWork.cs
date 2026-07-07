@@ -6,7 +6,7 @@ internal sealed class NoOpUnitOfWork : IUnitOfWork
 {
     public int SaveCalls { get; private set; }
 
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken)
+    public Task<int> SaveChangesAsync()
     {
         SaveCalls++;
         return Task.FromResult(0);

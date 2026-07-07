@@ -5,32 +5,15 @@ using SchoolIntegration.Domain.Students;
 
 namespace SchoolIntegration.Application.Imports;
 
-public sealed class StudentImportService : IStudentImportService
+public sealed class StudentImportService(
+    IStudentRepository students,
+    IImportRepository imports,
+    IUnitOfWork uow,
+    IEventPublisher events,
+    IClock clock,
+    ILogger<StudentImportService> logger) : IStudentImportService
 {
-    private readonly IStudentRepository _students;
-    private readonly IImportRepository _imports;
-    private readonly IUnitOfWork _uow;
-    private readonly IEventPublisher _events;
-    private readonly IClock _clock;
-    private readonly ILogger<StudentImportService> _logger;
-
-    public StudentImportService(
-        IStudentRepository students,
-        IImportRepository imports,
-        IUnitOfWork uow,
-        IEventPublisher events,
-        IClock clock,
-        ILogger<StudentImportService> logger)
-    {
-        _students = students;
-        _imports = imports;
-        _uow = uow;
-        _events = events;
-        _clock = clock;
-        _logger = logger;
-    }
-
-    public async Task<StudentImportResult> ImportAsync(StudentImportRequest request, CancellationToken cancellationToken)
+    public async Task<StudentImportResult> ImportAsync(StudentImportRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -39,8 +22,8 @@ public sealed class StudentImportService : IStudentImportService
             throw new ArgumentException("SchoolId is required.", nameof(request));
         }
 
-        var receivedAt = _clock.UtcNow;
-        var incoming = request.Students ?? Array.Empty<StudentImportItem>();
+        var receivedAt = clock.UtcNow;
+        var incoming = request.Students ?? Enumerable.Empty<StudentImportItem>();
 
         var deduped = incoming
             .Where(s => !string.IsNullOrWhiteSpace(s.ExternalId))
@@ -49,14 +32,12 @@ public sealed class StudentImportService : IStudentImportService
             .ToList();
 
         var import = Import.Start(request.SchoolId, deduped.Count, receivedAt);
-        await _imports.AddAsync(import, cancellationToken);
+        await imports.AddAsync(import);
 
         var existing = deduped.Count == 0
             ? new Dictionary<string, Student>(StringComparer.Ordinal)
-            : (Dictionary<string, Student>)await _students.GetBySchoolAndExternalIdsAsync(
-                request.SchoolId,
-                deduped.Select(s => s.ExternalId).ToList(),
-                cancellationToken);
+            : (await students.GetBySchoolAndExternalIdsAsync(request.SchoolId, deduped.Select(s => s.ExternalId)))
+                .ToDictionary(s => s.ExternalId, StringComparer.Ordinal);
 
         var success = 0;
         var failed = 0;
@@ -81,7 +62,7 @@ public sealed class StudentImportService : IStudentImportService
                         item.YearLevel,
                         item.Status,
                         receivedAt);
-                    await _students.AddAsync(student, cancellationToken);
+                    await students.AddAsync(student);
                 }
 
                 success++;
@@ -89,14 +70,14 @@ public sealed class StudentImportService : IStudentImportService
             catch (Exception ex)
             {
                 failed++;
-                _logger.LogWarning(ex,
+                logger.LogWarning(ex,
                     "Failed to import student ExternalId={ExternalId} in ImportId={ImportId}",
                     item.ExternalId, import.Id);
             }
         }
 
         import.Complete(success, failed);
-        await _uow.SaveChangesAsync(cancellationToken);
+        await uow.SaveChangesAsync();
 
         var completedEvent = new StudentImportCompleted(
             import.Id,
@@ -105,11 +86,11 @@ public sealed class StudentImportService : IStudentImportService
             import.SuccessfulRecords,
             import.FailedRecords,
             import.Status,
-            _clock.UtcNow);
+            clock.UtcNow);
 
-        await _events.PublishAsync(completedEvent, cancellationToken);
+        await events.PublishAsync(completedEvent);
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Import {ImportId} completed for school {SchoolId}: total={Total} success={Success} failed={Failed} status={Status}",
             import.Id, import.SchoolId, import.TotalRecords, import.SuccessfulRecords, import.FailedRecords, import.Status);
 

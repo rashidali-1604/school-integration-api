@@ -4,5 +4,5 @@ namespace SchoolIntegration.Application.Abstractions;
 
 public interface IImportRepository
 {
-    Task AddAsync(Import import, CancellationToken cancellationToken);
+    Task AddAsync(Import import);
 }

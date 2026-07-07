@@ -4,32 +4,24 @@ using SchoolIntegration.Domain.Students;
 
 namespace SchoolIntegration.Infrastructure.Persistence;
 
-internal sealed class StudentRepository : IStudentRepository
+internal sealed class StudentRepository(AppDbContext db) : IStudentRepository
 {
-    private readonly AppDbContext _db;
-
-    public StudentRepository(AppDbContext db) => _db = db;
-
-    public async Task<IReadOnlyDictionary<string, Student>> GetBySchoolAndExternalIdsAsync(
-        string schoolId,
-        IReadOnlyCollection<string> externalIds,
-        CancellationToken cancellationToken)
+    public async Task<IEnumerable<Student>> GetBySchoolAndExternalIdsAsync(string schoolId, IEnumerable<string> externalIds)
     {
-        if (externalIds.Count == 0)
+        var ids = externalIds.ToList();
+        if (ids.Count == 0)
         {
-            return new Dictionary<string, Student>(StringComparer.Ordinal);
+            return Enumerable.Empty<Student>();
         }
 
-        var students = await _db.Students
-            .Where(s => s.SchoolId == schoolId && externalIds.Contains(s.ExternalId))
-            .ToListAsync(cancellationToken);
-
-        return students.ToDictionary(s => s.ExternalId, StringComparer.Ordinal);
+        return await db.Students
+            .Where(s => s.SchoolId == schoolId && ids.Contains(s.ExternalId))
+            .ToListAsync();
     }
 
-    public Task AddAsync(Student student, CancellationToken cancellationToken)
+    public Task AddAsync(Student student)
     {
-        _db.Students.Add(student);
+        db.Students.Add(student);
         return Task.CompletedTask;
     }
 }
