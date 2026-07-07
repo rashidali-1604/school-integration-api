@@ -1,29 +1,42 @@
+using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using SchoolIntegration.Api.Contracts;
+using SchoolIntegration.Api.ViewModels;
 using SchoolIntegration.Application.Imports;
+using SchoolIntegration.Application.Services;
 
-namespace SchoolIntegration.Api.Controllers;
-
-[ApiController]
-[Route("student-imports")]
-public sealed class StudentImportsController(IStudentImportService service) : ControllerBase
+namespace SchoolIntegration.Api.Controllers
 {
-    [HttpPost]
-    public async Task<ActionResult<ImportSummaryResponse>> Import([FromBody] ImportStudentsRequest request)
+    [Route("student-imports")]
+    [ApiController]
+    public class StudentImportsController : ControllerBase
     {
-        var domainRequest = new StudentImportRequest(
-            request.SchoolId,
-            request.Students.Select(s => new StudentImportItem(s.ExternalId, s.FirstName, s.LastName, s.YearLevel, s.Status)));
+        private readonly StudentImportService _service;
 
-        var result = await service.ImportAsync(domainRequest);
-
-        return Ok(new ImportSummaryResponse
+        public StudentImportsController(StudentImportService service)
         {
-            ImportId = result.ImportId,
-            Total = result.Total,
-            Success = result.Success,
-            Failed = result.Failed,
-            Status = result.Status
-        });
+            _service = service;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<StudentImportSummaryViewModel>> Import([FromBody] ImportStudentsRequestViewModel request)
+        {
+            var domainRequest = new StudentImportRequest
+            {
+                SchoolId = request.SchoolId,
+                Students = request.Students.Select(x => new StudentImportItem
+                {
+                    ExternalId = x.ExternalId,
+                    FirstName = x.FirstName,
+                    LastName = x.LastName,
+                    YearLevel = x.YearLevel,
+                    Status = x.Status
+                }).ToList()
+            };
+
+            var import = await _service.ImportAsync(domainRequest).ConfigureAwait(false);
+
+            return Ok(new StudentImportSummaryViewModel(import));
+        }
     }
 }

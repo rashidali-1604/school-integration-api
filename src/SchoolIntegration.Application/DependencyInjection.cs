@@ -1,13 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-using SchoolIntegration.Application.Imports;
+using SchoolIntegration.Application.Services;
 
-namespace SchoolIntegration.Application;
-
-public static class DependencyInjection
+namespace SchoolIntegration.Application
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    public static class DependencyInjection
     {
-        services.AddScoped<IStudentImportService, StudentImportService>();
-        return services;
+        public static IServiceCollection AddApplication(this IServiceCollection services)
+        {
+            services.AddScoped<StudentImportService>();
+            return services;
+        }
     }
 }

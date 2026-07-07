@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using SchoolIntegration.Application;
 using SchoolIntegration.Infrastructure;
-using SchoolIntegration.Infrastructure.Persistence;
+using SchoolIntegration.Infrastructure.Context;
 
 var builder = WebApplication.CreateBuilder(args);
 

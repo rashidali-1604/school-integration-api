@@ -1,3 +1,10 @@
-namespace SchoolIntegration.Application.Imports;
+using System.Collections.Generic;
 
-public sealed record StudentImportRequest(string SchoolId, IEnumerable<StudentImportItem> Students);
+namespace SchoolIntegration.Application.Imports
+{
+    public class StudentImportRequest
+    {
+        public string SchoolId { get; set; }
+        public IEnumerable<StudentImportItem> Students { get; set; }
+    }
+}
