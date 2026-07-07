@@ -1,0 +1,28 @@
+@host = http://localhost:5175
+
+###
+POST {{host}}/student-imports
+Content-Type: application/json
+
+{
+  "schoolId": "123",
+  "students": [
+    { "externalId": "S-1001", "firstName": "Ada",   "lastName": "Lovelace", "yearLevel": 10, "status": "Active" },
+    { "externalId": "S-1002", "firstName": "Alan",  "lastName": "Turing",   "yearLevel": 11, "status": "Active" },
+    { "externalId": "S-1003", "firstName": "Grace", "lastName": "Hopper",   "yearLevel": 12, "status": "Active" },
+    { "externalId": "S-1001", "firstName": "Ada",   "lastName": "L.",       "yearLevel": 10, "status": "Active" }
+  ]
+}
+
+###
+POST {{host}}/student-imports
+Content-Type: application/json
+
+{
+  "schoolId": "456",
+  "students": [
+    { "externalId": "X-1", "firstName": "Foo", "lastName": "Bar", "yearLevel": 5, "status": "Active" },
+    { "externalId": "X-2", "firstName": "",    "lastName": "Baz", "yearLevel": 5, "status": "Active" },
+    { "externalId": "X-3", "firstName": "Qux", "lastName": "Bax", "yearLevel": 7, "status": "Left"   }
+  ]
+}
