@@ -7,7 +7,8 @@ using SchoolIntegration.Application.Services;
 
 namespace SchoolIntegration.Api.Controllers
 {
-    [Route("student-imports")]
+    [ApiVersion("1")]
+    [Route("api/v{version:apiVersion}/student-imports")]
     [ApiController]
     public class StudentImportsController : ControllerBase
     {

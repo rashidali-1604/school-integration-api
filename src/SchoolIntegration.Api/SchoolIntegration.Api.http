@@ -1,7 +1,7 @@
 @host = http://localhost:5175
 
 ###
-POST {{host}}/student-imports
+POST {{host}}/api/v1/student-imports
 Content-Type: application/json
 
 {
@@ -15,7 +15,7 @@ Content-Type: application/json
 }
 
 ###
-POST {{host}}/student-imports
+POST {{host}}/api/v1/student-imports
 Content-Type: application/json
 
 {
