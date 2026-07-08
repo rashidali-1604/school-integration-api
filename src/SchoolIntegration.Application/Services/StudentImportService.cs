@@ -2,18 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SchoolIntegration.Application.Imports;
+using SchoolIntegration.Application.IntegrationEvents;
 using SchoolIntegration.Application.Interfaces;
 using SchoolIntegration.Application.Repositories;
-using SchoolIntegration.Domain.Enums;
-using SchoolIntegration.Domain.Events;
-using SchoolIntegration.Domain.Models;
+using SchoolIntegration.Domain.Entities;
 
 namespace SchoolIntegration.Application.Services
 {
-    public class StudentImportService : Service<Student>
+    public class StudentImportService : Service<Student>, IStudentImportService
     {
         private readonly IRepository<Import> _importRepository;
         private readonly IEventPublisher _eventPublisher;
@@ -34,7 +34,7 @@ namespace SchoolIntegration.Application.Services
             _logger = logger;
         }
 
-        public async Task<Import> ImportAsync(StudentImportRequest request)
+        public async Task<Import> ImportAsync(StudentImportRequest request, CancellationToken cancellationToken)
         {
             Contract.Requires(request != null);
 
@@ -52,21 +52,15 @@ namespace SchoolIntegration.Application.Services
                 .Select(g => g.Last())
                 .ToList();
 
-            var import = new Import
-            {
-                Id = Guid.NewGuid(),
-                SchoolId = request.SchoolId,
-                ReceivedAt = receivedAt,
-                TotalRecords = deduped.Count,
-                Status = ImportStatus.Pending
-            };
-
-            await _importRepository.CreateAsync(import, autoSaveAll: false).ConfigureAwait(false);
+            var import = Import.Start(request.SchoolId, deduped.Count, receivedAt);
+            await _importRepository.CreateAsync(import, autoSaveAll: false, cancellationToken);
 
             var externalIds = deduped.Select(x => x.ExternalId).ToList();
             var existingStudents = deduped.Count == 0
                 ? new List<Student>()
-                : (await _repository.FindByAsync(x => x.SchoolId == request.SchoolId && externalIds.Contains(x.ExternalId)).ConfigureAwait(false)).ToList();
+                : (await _repository.FindByAsync(
+                    x => x.SchoolId == request.SchoolId && externalIds.Contains(x.ExternalId),
+                    cancellationToken)).ToList();
 
             var existingByExternalId = existingStudents.ToDictionary(x => x.ExternalId, StringComparer.Ordinal);
 
@@ -75,34 +69,28 @@ namespace SchoolIntegration.Application.Services
 
             foreach (var item in deduped)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 try
                 {
                     Validate(item);
 
                     if (existingByExternalId.TryGetValue(item.ExternalId, out var current))
                     {
-                        current.FirstName = item.FirstName;
-                        current.LastName = item.LastName;
-                        current.YearLevel = item.YearLevel;
-                        current.Status = item.Status;
-                        current.UpdatedAt = receivedAt;
+                        current.UpdateDetails(item.FirstName, item.LastName, item.YearLevel, item.Status, receivedAt);
                     }
                     else
                     {
-                        var student = new Student
-                        {
-                            Id = Guid.NewGuid(),
-                            SchoolId = request.SchoolId,
-                            ExternalId = item.ExternalId,
-                            FirstName = item.FirstName,
-                            LastName = item.LastName,
-                            YearLevel = item.YearLevel,
-                            Status = item.Status,
-                            CreatedAt = receivedAt,
-                            UpdatedAt = receivedAt
-                        };
+                        var student = Student.Create(
+                            request.SchoolId,
+                            item.ExternalId,
+                            item.FirstName,
+                            item.LastName,
+                            item.YearLevel,
+                            item.Status,
+                            receivedAt);
 
-                        await _repository.CreateAsync(student, autoSaveAll: false).ConfigureAwait(false);
+                        await _repository.CreateAsync(student, autoSaveAll: false, cancellationToken);
                     }
 
                     success++;
@@ -116,11 +104,9 @@ namespace SchoolIntegration.Application.Services
                 }
             }
 
-            import.SuccessfulRecords = success;
-            import.FailedRecords = failed;
-            import.Status = ResolveStatus(success, failed);
+            import.Complete(success, failed);
 
-            var saveResult = await _repository.SaveAllAsync().ConfigureAwait(false);
+            var saveResult = await _repository.SaveAllAsync(cancellationToken);
             if (!saveResult.IsSuccessful)
             {
                 _logger.LogError("Failed to persist import {ImportId}: {Message}", import.Id, saveResult.Message);
@@ -137,7 +123,7 @@ namespace SchoolIntegration.Application.Services
                 CompletedAt = _clock.UtcNow
             };
 
-            await _eventPublisher.PublishAsync(completedEvent).ConfigureAwait(false);
+            await _eventPublisher.PublishAsync(completedEvent, cancellationToken);
 
             _logger.LogInformation(
                 "Import {ImportId} completed for school {SchoolId}: total={Total} success={Success} failed={Failed} status={Status}",
@@ -162,21 +148,6 @@ namespace SchoolIntegration.Application.Services
             {
                 throw new ArgumentOutOfRangeException(nameof(item.YearLevel), item.YearLevel, "YearLevel must be 0..13.");
             }
-        }
-
-        private static ImportStatus ResolveStatus(int success, int failed)
-        {
-            if (success == 0 && failed > 0)
-            {
-                return ImportStatus.Failed;
-            }
-
-            if (failed > 0)
-            {
-                return ImportStatus.CompletedWithErrors;
-            }
-
-            return ImportStatus.Completed;
         }
     }
 }

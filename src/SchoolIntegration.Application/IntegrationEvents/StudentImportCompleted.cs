@@ -1,7 +1,7 @@
 using System;
 using SchoolIntegration.Domain.Enums;
 
-namespace SchoolIntegration.Domain.Events
+namespace SchoolIntegration.Application.IntegrationEvents
 {
     public class StudentImportCompleted
     {

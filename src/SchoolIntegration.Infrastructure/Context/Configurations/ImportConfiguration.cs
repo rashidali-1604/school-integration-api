@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SchoolIntegration.Domain.Models;
+using SchoolIntegration.Domain.Entities;
 
 namespace SchoolIntegration.Infrastructure.Context.Configurations
 {

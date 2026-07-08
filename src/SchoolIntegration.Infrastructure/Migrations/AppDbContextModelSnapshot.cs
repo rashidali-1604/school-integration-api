@@ -17,7 +17,7 @@ namespace SchoolIntegration.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.10");
 
-            modelBuilder.Entity("SchoolIntegration.Domain.Models.Import", b =>
+            modelBuilder.Entity("SchoolIntegration.Domain.Entities.Import", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -52,7 +52,7 @@ namespace SchoolIntegration.Infrastructure.Migrations
                     b.ToTable("Imports", (string)null);
                 });
 
-            modelBuilder.Entity("SchoolIntegration.Domain.Models.Student", b =>
+            modelBuilder.Entity("SchoolIntegration.Domain.Entities.Student", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

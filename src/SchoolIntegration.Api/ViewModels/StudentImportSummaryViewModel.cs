@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics.Contracts;
+using SchoolIntegration.Domain.Entities;
 using SchoolIntegration.Domain.Enums;
-using SchoolIntegration.Domain.Models;
 
 namespace SchoolIntegration.Api.ViewModels
 {

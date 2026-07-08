@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Threading;
 using System.Threading.Tasks;
 using SchoolIntegration.Application.Repositories;
 using SchoolIntegration.Application.Wrappers;
@@ -17,14 +18,14 @@ namespace SchoolIntegration.Application.Services
             _repository = repository;
         }
 
-        public virtual async Task<IList<T>> GetAllAsync()
+        public virtual Task<IList<T>> GetAllAsync(CancellationToken cancellationToken)
         {
-            return await _repository.GetAllAsync().ConfigureAwait(false);
+            return _repository.GetAllAsync(cancellationToken);
         }
 
-        public virtual async Task<T> FindAsync(Guid id)
+        public virtual Task<T> FindAsync(Guid id, CancellationToken cancellationToken)
         {
-            return await _repository.FindAsync(id).ConfigureAwait(false);
+            return _repository.FindAsync(id, cancellationToken);
         }
 
         public virtual IQueryable<T> FindBy(Expression<Func<T, bool>> where)
@@ -32,24 +33,24 @@ namespace SchoolIntegration.Application.Services
             return _repository.FindBy(where);
         }
 
-        public virtual async Task<IList<T>> FindByAsync(Expression<Func<T, bool>> where)
+        public virtual Task<IList<T>> FindByAsync(Expression<Func<T, bool>> where, CancellationToken cancellationToken)
         {
-            return await _repository.FindByAsync(where).ConfigureAwait(false);
+            return _repository.FindByAsync(where, cancellationToken);
         }
 
-        public virtual async Task<ITransactionResult> CreateAsync(T entity, bool autoSaveAll = true)
+        public virtual Task<ITransactionResult> CreateAsync(T entity, bool autoSaveAll, CancellationToken cancellationToken)
         {
-            return await _repository.CreateAsync(entity, autoSaveAll).ConfigureAwait(false);
+            return _repository.CreateAsync(entity, autoSaveAll, cancellationToken);
         }
 
-        public virtual async Task<ITransactionResult> UpdateAsync(T entity, bool autoSaveAll = true)
+        public virtual Task<ITransactionResult> UpdateAsync(T entity, bool autoSaveAll, CancellationToken cancellationToken)
         {
-            return await _repository.UpdateAsync(entity, autoSaveAll).ConfigureAwait(false);
+            return _repository.UpdateAsync(entity, autoSaveAll, cancellationToken);
         }
 
-        public virtual async Task<ITransactionResult> SaveAllAsync()
+        public virtual Task<ITransactionResult> SaveAllAsync(CancellationToken cancellationToken)
         {
-            return await _repository.SaveAllAsync().ConfigureAwait(false);
+            return _repository.SaveAllAsync(cancellationToken);
         }
     }
 }

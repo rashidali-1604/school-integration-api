@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using SchoolIntegration.Api.ViewModels;
@@ -12,15 +13,17 @@ namespace SchoolIntegration.Api.Controllers
     [ApiController]
     public class StudentImportsController : ControllerBase
     {
-        private readonly StudentImportService _service;
+        private readonly IStudentImportService _service;
 
-        public StudentImportsController(StudentImportService service)
+        public StudentImportsController(IStudentImportService service)
         {
             _service = service;
         }
 
         [HttpPost]
-        public async Task<ActionResult<StudentImportSummaryViewModel>> Import([FromBody] ImportStudentsRequestViewModel request)
+        public async Task<ActionResult<StudentImportSummaryViewModel>> Import(
+            [FromBody] ImportStudentsRequestViewModel request,
+            CancellationToken cancellationToken)
         {
             var domainRequest = new StudentImportRequest
             {
@@ -35,7 +38,7 @@ namespace SchoolIntegration.Api.Controllers
                 }).ToList()
             };
 
-            var import = await _service.ImportAsync(domainRequest).ConfigureAwait(false);
+            var import = await _service.ImportAsync(domainRequest, cancellationToken);
 
             return Ok(new StudentImportSummaryViewModel(import));
         }

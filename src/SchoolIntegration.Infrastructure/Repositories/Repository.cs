@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using SchoolIntegration.Application.Repositories;
@@ -19,14 +20,14 @@ namespace SchoolIntegration.Infrastructure.Repositories
             _context = context;
         }
 
-        public async Task<IList<T>> GetAllAsync()
+        public async Task<IList<T>> GetAllAsync(CancellationToken cancellationToken)
         {
-            return await _context.Set<T>().ToListAsync().ConfigureAwait(false);
+            return await _context.Set<T>().ToListAsync(cancellationToken);
         }
 
-        public async Task<T> FindAsync(Guid id)
+        public async Task<T> FindAsync(Guid id, CancellationToken cancellationToken)
         {
-            return await _context.Set<T>().FindAsync(id).ConfigureAwait(false);
+            return await _context.Set<T>().FindAsync(new object[] { id }, cancellationToken);
         }
 
         public IQueryable<T> FindBy(Expression<Func<T, bool>> where)
@@ -34,23 +35,23 @@ namespace SchoolIntegration.Infrastructure.Repositories
             return _context.Set<T>().Where(where);
         }
 
-        public async Task<IList<T>> FindByAsync(Expression<Func<T, bool>> where)
+        public async Task<IList<T>> FindByAsync(Expression<Func<T, bool>> where, CancellationToken cancellationToken)
         {
-            return await _context.Set<T>().Where(where).ToListAsync().ConfigureAwait(false);
+            return await _context.Set<T>().Where(where).ToListAsync(cancellationToken);
         }
 
-        public async Task<ITransactionResult> CreateAsync(T entity, bool autoSaveAll = true)
+        public async Task<ITransactionResult> CreateAsync(T entity, bool autoSaveAll, CancellationToken cancellationToken)
         {
             try
             {
-                await _context.Set<T>().AddAsync(entity).ConfigureAwait(false);
+                await _context.Set<T>().AddAsync(entity, cancellationToken);
 
                 if (!autoSaveAll)
                 {
                     return new SuccessfulTransactionResult();
                 }
 
-                await _context.SaveChangesAsync().ConfigureAwait(false);
+                await _context.SaveChangesAsync(cancellationToken);
                 return new SuccessfulTransactionResult();
             }
             catch (DbUpdateConcurrencyException ex)
@@ -67,7 +68,7 @@ namespace SchoolIntegration.Infrastructure.Repositories
             }
         }
 
-        public async Task<ITransactionResult> UpdateAsync(T entity, bool autoSaveAll = true)
+        public async Task<ITransactionResult> UpdateAsync(T entity, bool autoSaveAll, CancellationToken cancellationToken)
         {
             try
             {
@@ -78,7 +79,7 @@ namespace SchoolIntegration.Infrastructure.Repositories
                     return new SuccessfulTransactionResult();
                 }
 
-                await _context.SaveChangesAsync().ConfigureAwait(false);
+                await _context.SaveChangesAsync(cancellationToken);
                 return new SuccessfulTransactionResult();
             }
             catch (DbUpdateConcurrencyException ex)
@@ -95,13 +96,13 @@ namespace SchoolIntegration.Infrastructure.Repositories
             }
         }
 
-        public async Task<ITransactionResult> SaveAllAsync()
+        public async Task<ITransactionResult> SaveAllAsync(CancellationToken cancellationToken)
         {
             try
             {
                 if (_context.ChangeTracker.HasChanges())
                 {
-                    await _context.SaveChangesAsync().ConfigureAwait(false);
+                    await _context.SaveChangesAsync(cancellationToken);
                 }
 
                 return new SuccessfulTransactionResult();

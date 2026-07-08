@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -9,8 +10,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SchoolIntegration.Application.Imports;
 using SchoolIntegration.Application.Interfaces;
 using SchoolIntegration.Application.Services;
+using SchoolIntegration.Domain.Entities;
 using SchoolIntegration.Domain.Enums;
-using SchoolIntegration.Domain.Models;
 using SchoolIntegration.Infrastructure.Context;
 using SchoolIntegration.Infrastructure.Repositories;
 using Xunit;
@@ -38,7 +39,7 @@ namespace SchoolIntegration.Tests.Services
 
             var studentRepository = new Repository<Student>(_context);
             var importRepository = new Repository<Import>(_context);
-            _clock = new FixedClock(new DateTimeOffset(2026, 07, 07, 10, 0, 0, TimeSpan.Zero));
+            _clock = new FixedClock(new DateTimeOffset(2026, 07, 08, 10, 0, 0, TimeSpan.Zero));
 
             _service = new StudentImportService(
                 studentRepository,
@@ -67,7 +68,7 @@ namespace SchoolIntegration.Tests.Services
                 }
             };
 
-            var import = await _service.ImportAsync(request);
+            var import = await _service.ImportAsync(request, CancellationToken.None);
 
             import.TotalRecords.Should().Be(2);
             import.SuccessfulRecords.Should().Be(2);
@@ -81,18 +82,8 @@ namespace SchoolIntegration.Tests.Services
         [Fact]
         public async Task Import_updates_existing_student_matched_by_school_and_external_id()
         {
-            _context.Students.Add(new Student
-            {
-                Id = Guid.NewGuid(),
-                SchoolId = "school-a",
-                ExternalId = "S-1",
-                FirstName = "Ada",
-                LastName = "Lovelace",
-                YearLevel = 10,
-                Status = StudentStatus.Active,
-                CreatedAt = _clock.UtcNow.AddDays(-1),
-                UpdatedAt = _clock.UtcNow.AddDays(-1)
-            });
+            var existing = Student.Create("school-a", "S-1", "Ada", "Lovelace", 10, StudentStatus.Active, _clock.UtcNow.AddDays(-1));
+            _context.Students.Add(existing);
             await _context.SaveChangesAsync();
 
             var request = new StudentImportRequest
@@ -104,7 +95,7 @@ namespace SchoolIntegration.Tests.Services
                 }
             };
 
-            var import = await _service.ImportAsync(request);
+            var import = await _service.ImportAsync(request, CancellationToken.None);
 
             import.SuccessfulRecords.Should().Be(1);
 
@@ -128,7 +119,7 @@ namespace SchoolIntegration.Tests.Services
                 }
             };
 
-            var import = await _service.ImportAsync(request);
+            var import = await _service.ImportAsync(request, CancellationToken.None);
 
             import.TotalRecords.Should().Be(1);
             import.SuccessfulRecords.Should().Be(1);
@@ -152,7 +143,7 @@ namespace SchoolIntegration.Tests.Services
                 }
             };
 
-            var import = await _service.ImportAsync(request);
+            var import = await _service.ImportAsync(request, CancellationToken.None);
 
             import.TotalRecords.Should().Be(3);
             import.SuccessfulRecords.Should().Be(2);
@@ -175,7 +166,7 @@ namespace SchoolIntegration.Tests.Services
 
         private class NoOpEventPublisher : IEventPublisher
         {
-            public Task PublishAsync<TEvent>(TEvent @event) where TEvent : class
+            public Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken) where TEvent : class
             {
                 return Task.CompletedTask;
             }

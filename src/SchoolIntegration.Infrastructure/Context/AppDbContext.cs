@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SchoolIntegration.Domain.Models;
+using SchoolIntegration.Domain.Entities;
 
 namespace SchoolIntegration.Infrastructure.Context
 {

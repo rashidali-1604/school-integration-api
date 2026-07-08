@@ -3,7 +3,7 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SchoolIntegration.Domain.Events;
+using SchoolIntegration.Application.IntegrationEvents;
 
 namespace SchoolIntegration.Infrastructure.Events
 {

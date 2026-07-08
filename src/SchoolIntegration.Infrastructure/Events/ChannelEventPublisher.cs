@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -16,9 +17,9 @@ namespace SchoolIntegration.Infrastructure.Events
             _logger = logger;
         }
 
-        public async Task PublishAsync<TEvent>(TEvent @event) where TEvent : class
+        public async Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken) where TEvent : class
         {
-            await _channel.Writer.WriteAsync(@event).ConfigureAwait(false);
+            await _channel.Writer.WriteAsync(@event, cancellationToken);
             _logger.LogDebug("Published event of type {EventType}", typeof(TEvent).Name);
         }
     }

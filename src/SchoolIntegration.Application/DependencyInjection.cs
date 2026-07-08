@@ -7,7 +7,7 @@ namespace SchoolIntegration.Application
     {
         public static IServiceCollection AddApplication(this IServiceCollection services)
         {
-            services.AddScoped<StudentImportService>();
+            services.AddScoped<IStudentImportService, StudentImportService>();
             return services;
         }
     }
